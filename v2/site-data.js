@@ -149,7 +149,7 @@ export function startData(email, access) {
   who = email;
   stopData(true);
   const a = access || { role: 'user', pages: [], businesses: [], taskScope: 'assigned', contactAccounts: [], ownerName: '' };
-  const full = a.role === 'admin' || a.pages.indexOf('allTasks') >= 0;
+  const full = a.role === 'admin'; // Release 2.03: the All Tasks page shows a page. The scope and the access lists decide what loads.
   const has = (k) => a.pages.indexOf(k) >= 0;
   // v01.00.37: a person with full access or the business scope reads the task list documents (about 3 for each account) plus the
   // Dashboard tasks. A person limited to their own tasks reads those tasks directly, as before.
@@ -212,7 +212,7 @@ export function startData(email, access) {
   }
 }
 
-const full_ = (a) => a.role === 'admin' || a.pages.indexOf('allTasks') >= 0;
+const full_ = (a) => a.role === 'admin';
 // Starts the contact, note and deal listeners the first time the page asks (v01.00.31). Later calls do nothing.
 function loadContacts() {
   if (!session || contactsState !== 'idle') return;
