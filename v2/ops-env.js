@@ -8,7 +8,7 @@
     b.id = 'ops-env-banner';
     b.setAttribute('role', 'status');
     b.textContent = 'STAGING. Test copy, not the live dashboard.';
-    b.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:2px 14px 3px;background:#141413;color:#ffffff;font:700 12px/16px system-ui,sans-serif;border:2px dashed #ffffff;border-top:0;outline:2px solid #141413;border-radius:0 0 8px 8px;pointer-events:none;white-space:nowrap';
+    b.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:2px 14px 3px;background:#141413;color:#ffffff;font-weight:700;font-size:12px;line-height:16px;font-family:inherit;border:2px dashed #ffffff;border-top:0;outline:2px solid #141413;border-radius:0 0 8px 8px;pointer-events:none;white-space:nowrap';
     document.body.appendChild(b);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mark); else mark();

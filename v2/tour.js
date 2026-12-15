@@ -29,7 +29,7 @@
   function goPage(text) { var b = navBtn(text); if (b) b.click(); }
   var steps = [
     { title: 'Welcome', body: 'This is the Operations Dashboard. This quick tour points at the main areas. Nothing you do in the tour is saved.' },
-    { title: 'Navigation', body: 'The side panel lists every page in groups: Businesses, GoHighLevel and Marketing. Select a group label to close or open the group.', el: function () { var b = q('.brand'); return b && b.parentElement; } },
+    { title: 'Navigation', body: 'The side panel lists every page in groups: Tasks, GoHighLevel and Marketing. Select a group label to close or open the group.', el: function () { var b = q('.brand'); return b && b.parentElement; } },
     { title: 'All Tasks', body: 'Every task from the dashboard and from GoHighLevel lives here.', hint: 'Click All Tasks.', el: function () { return navBtn('All Tasks'); }, hit: true, wait: 400, skipIf: function () { return !navBtn('All Tasks'); } },
     { title: 'Search And Filters', body: 'Type a few letters of a task title, then narrow the list by owner, source or due date. Small typos still find the task.', el: function () { return first('input[aria-label="Search tasks"]'); }, skipIf: function () { return !first('input[aria-label="Search tasks"]'); } },
     { title: 'A Task', body: 'Select a row to open Task Details: change the status, add subtasks and add notes. Dashboard tasks save as you go.', hint: 'Click a task.', el: taskRow, hit: true, wait: 450, skipIf: function () { return !taskRow(); } },

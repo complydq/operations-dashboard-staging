@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<title>[STAGING] Operations Dashboard</title><script src="ops-env.js?v=01.00.38"></script><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[STAGING] Operations Dashboard</title><script src="ops-env.js?v=2.01"></script><script src="ops-namecase.js?v=2.01"></script><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 window.OpsAuth=(function(){var subs=[],last={state:'loading'},impl=null;
 return{subscribe:function(f){subs.push(f);f(last)},emit:function(s){last=s;subs.forEach(function(f){f(s)})},

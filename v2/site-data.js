@@ -20,6 +20,14 @@ let overlays = {};
 let basePeople = [];
 let notesBy = {};
 let current = { tasks: [], settings: null, log: [], people: [], deals: [], error: '' };
+// Proper case for contact names (release 2.01). Display only: the stored name in GoHighLevel never changes. ops-namecase.js loads before this module.
+const fixName = (o) => {
+  const nc = window.OpsNameCase && window.OpsNameCase.nameCase;
+  if (!nc || !o) return o;
+  const out = Object.assign({}, o);
+  ['name', 'firstName', 'lastName', 'contactName'].forEach((k) => { if (typeof out[k] === 'string' && out[k]) out[k] = nc(out[k]); });
+  return out;
+};
 const push = (patch) => { current = Object.assign({}, current, patch); window.OpsData.emit(current); };
 let who = '';
 let queueStops = {};
@@ -211,7 +219,7 @@ function loadContacts() {
   push({ contactsState });
   const pushPeople = () => push({ people: applyNotes(basePeople.map((c) => (detailBy[c.id] ? Object.assign({}, c, detailBy[c.id], { hasDetail: true }) : c)), notesBy), contactsState });
   stopContacts = listenChunks(acctQueries('contactList'),
-    (rows) => { basePeople = rows.map((r) => Object.assign({ name: '', company: '', email: '', phone: '', account: '', tags: [] }, r)); contactsState = 'ready'; pushPeople(); },
+    (rows) => { basePeople = rows.map((r) => fixName(Object.assign({ name: '', company: '', email: '', phone: '', account: '', tags: [] }, r))); contactsState = 'ready'; pushPeople(); },
     () => { basePeople = []; contactsState = 'ready'; push({ people: [], contactsState, error: 'Contacts could not load. Check your connection and reload.' }); });
   // Notes added in the dashboard. GHL never receives these notes.
   if (has('contacts')) {
@@ -230,7 +238,7 @@ function loadContacts() {
   }
   if (has('deals')) {
     stopDeals = listenChunks(acctQueries('dealList'),
-      (rows) => push({ deals: rows.map((r) => Object.assign({ name: '', account: '', stage: '', status: 'open', value: 0 }, r)) }), () => push({ deals: [], error: 'Opportunities could not load. Check your connection and reload.' }));
+      (rows) => push({ deals: rows.map((r) => fixName(Object.assign({ name: '', account: '', stage: '', status: 'open', value: 0 }, r))) }), () => push({ deals: [], error: 'Opportunities could not load. Check your connection and reload.' }));
   }
 }
 
@@ -245,7 +253,7 @@ function loadContactDetail(id) {
   const refresh = () => push({ people: applyNotes(basePeople.map((c) => (detailBy[c.id] ? Object.assign({}, c, detailBy[c.id], { hasDetail: true }) : c)), notesBy), contactsState });
   stopContactDetail = onSnapshot(doc(db, 'contacts', id), (snap) => {
     countDocs(snap.metadata.fromCache ? 0 : 1);
-    if (snap.exists()) { detailBy[id] = clean(snap.data()); detailBy[id].id = id; }
+    if (snap.exists()) { detailBy[id] = fixName(clean(snap.data())); detailBy[id].id = id; }
     refresh();
   }, () => { refresh(); });
   if (session.has('contacts')) {
@@ -337,7 +345,8 @@ window.OpsData.setImpl({
     countAction();
     const body = clean(Object.assign({}, t, { src: 'Dashboard', sync: 'Saved', createdBy: who }));
     delete body.id;
-    body.cid = ''; // Sample contact ids stay out of saved tasks until real GHL contacts are read (step 3).
+    body.cid = String(t.cid || ''); // A Dashboard task may link a GoHighLevel contact (release 2.01). The link stays in the dashboard.
+    body.account = String(t.account || '');
     setDoc(doc(db, 'tasks', id), Object.assign(body, { createdAt: serverTimestamp(), updatedAt: serverTimestamp() })).catch(fail);
   },
   // Saves an edit to a GHL task as a dashboard overlay. Resolves only after the database confirms the write.
