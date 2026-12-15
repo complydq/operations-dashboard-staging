@@ -74,9 +74,31 @@
     return head;
   }
 
-  // Splits a history entry into { head, rows: [{ field, from, to, long, short, added }], quote }. An old one line entry comes back as the head only.
+  function fieldBase(f) { return String(f).replace(/ (added|removed)$/, ''); }
+  function nameList(rs) {
+    var seen = {}, out = [];
+    rs.forEach(function (r) { var b = fieldBase(r.field); if (!seen[b]) { seen[b] = 1; out.push(b); } });
+    return out;
+  }
+  // A short header that says what changed (release 2.02): "Changed Title, Owner, Status". More than four fields read "Changed 5 fields".
+  function summaryOf(head, rs) {
+    if (!rs.length) return head;
+    var f = rs[0].field, ns = nameList(rs), list = ns.length > 4 ? ns.length + ' fields' : ns.join(', ');
+    if (rs.length === 1 && rs[0].added && f === 'Note') return 'Added a note';
+    if (rs.length === 1 && rs[0].added && f === 'Subtask') return 'Added a subtask';
+    if (/^Subtask "/.test(f)) return 'Updated a subtask';
+    if (/ sent a change to GoHighLevel: New task/.test(head)) return 'Created a task in GoHighLevel';
+    if (/ sent a change to GoHighLevel/.test(head)) return 'Sent to GoHighLevel: ' + list;
+    if (/ added access for /.test(head)) return 'Added access';
+    if (/ changed access for /.test(head)) return 'Changed access: ' + list;
+    return 'Changed ' + list;
+  }
+
+  // Splits a history entry into { head, who, task, summary, rows: [{ field, from, to, long, short, added }], quote }. An old one line entry keeps its head as the summary.
   function parse(text) {
     var parts = String(text == null ? '' : text).split('\n'), out = { head: parts[0], rows: [], quote: '' };
+    out.who = (/^(\S+)\s/.exec(out.head) || [])[1] || '';
+    out.task = (/"([^"]*)"/.exec(out.head) || [])[1] || '';
     parts.slice(1).forEach(function (ln) {
       var f = ln.split(US);
       if (f.length < 3) { out.head += ' ' + ln; return; }
@@ -85,7 +107,16 @@
       var longv = f[1].length > 34 || f[2].length > 34;
       out.rows.push({ field: f[0], from: f[1], to: f[2], long: longv, short: !longv, added: false, quoted: false, plain: false });
     });
+    out.summary = summaryOf(out.head, out.rows);
     return out;
+  }
+
+  // The Change Log sentence: the summary, then the task (or the person for an access change), as one sentence.
+  function sentence(text) {
+    var p = parse(text);
+    if (!p.rows.length) return p.head;
+    var tail = p.task ? (/ (added|changed) access for /.test(p.head) ? ' for ' + p.task : ' on "' + p.task + '"') : '';
+    return p.summary + tail + '.';
   }
 
   // The plain sentence form, for the Change Log and anywhere that shows one line.
@@ -97,6 +128,6 @@
     }).join('; ') + '.';
   }
 
-  var api = { FIELD_LABEL: FIELD_LABEL, dueText: dueText, clip: clip, changes: changes, validate: validate, rows: rows, lines: lines, saveText: saveText, sentText: sentText, changeText: changeText, parse: parse, flat: flat, US: US };
+  var api = { FIELD_LABEL: FIELD_LABEL, dueText: dueText, clip: clip, changes: changes, validate: validate, rows: rows, lines: lines, saveText: saveText, sentText: sentText, changeText: changeText, parse: parse, flat: flat, sentence: sentence, US: US };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OpsTaskEdit = api;
 })(typeof window !== 'undefined' ? window : this);

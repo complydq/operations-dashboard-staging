@@ -46,7 +46,7 @@ export async function loadAccess(user) {
     if (a.enabled !== true) return null;
     return {
       name: a.name || '', role: a.role === 'admin' ? 'admin' : 'user', pages: Array.isArray(a.pages) ? a.pages : [],
-      businesses: Array.isArray(a.businesses) ? a.businesses : [], taskScope: a.taskScope === 'business' ? 'business' : 'assigned',
+      businesses: Array.isArray(a.businesses) ? a.businesses : [], taskScope: a.taskScope === 'business' || a.taskScope === 'people' ? a.taskScope : 'assigned', taskPeople: Array.isArray(a.taskPeople) ? a.taskPeople : [],
       contactAccounts: Array.isArray(a.contactAccounts) ? a.contactAccounts : [], ownerName: a.ownerName || ''
     };
   } catch (err) {

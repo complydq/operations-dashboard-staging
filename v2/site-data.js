@@ -154,7 +154,10 @@ export function startData(email, access) {
   // v01.00.37: a person with full access or the business scope reads the task list documents (about 3 for each account) plus the
   // Dashboard tasks. A person limited to their own tasks reads those tasks directly, as before.
   const useLists = full || a.taskScope === 'business';
-  const ownerQ = query(collection(db, 'tasks'), where('owner', '==', a.ownerName || '-'));
+  // Release 2.02: the people scope reads the tasks of the person and of each selected person, one query per owner.
+  const people = a.taskScope === 'people' && Array.isArray(a.taskPeople) ? a.taskPeople.filter((n) => n && n !== a.ownerName) : [];
+  const ownerQs = [a.ownerName || '-'].concat(people).map((n) => query(collection(db, 'tasks'), where('owner', '==', n)));
+  const ownerQ = ownerQs[0];
   const pushTasks = () => push({ tasks: applyOverlays(baseTasks, overlays).sort((x, y) => String(y.id).localeCompare(String(x.id))), error: '' });
   const mergeTasks = () => {
     const by = {};
@@ -167,8 +170,8 @@ export function startData(email, access) {
   mergeTasksNow = mergeTasks;
   const docQueries = useLists
     ? (full ? [query(collection(db, 'tasks'), where('src', '==', 'Dashboard'))]
-      : [ownerQ].concat(a.businesses.map((b) => query(collection(db, 'tasks'), where('src', '==', 'Dashboard'), where('biz', '==', b)))))
-    : [ownerQ];
+      : ownerQs.concat(a.businesses.map((b) => query(collection(db, 'tasks'), where('src', '==', 'Dashboard'), where('biz', '==', b)))))
+    : ownerQs;
   stop = listenMerged(docQueries, toTask, (list) => { docTasks = list; mergeTasks(); },
     () => { docTasks = []; chunkTasks = []; baseTasks = []; push({ tasks: [], error: 'Tasks could not load. Check your connection and reload.' }); });
   if (useLists) {
@@ -177,7 +180,7 @@ export function startData(email, access) {
       () => { chunkTasks = []; mergeTasks(); push({ error: 'Tasks could not load. Check your connection and reload.' }); });
   }
   // Saved dashboard edits to GHL tasks. People with limited access listen with the same filters as the tasks.
-  const ovQueries = full ? [collection(db, 'taskOverlays')] : [query(collection(db, 'taskOverlays'), where('owner', '==', a.ownerName || '-'))]
+  const ovQueries = full ? [collection(db, 'taskOverlays')] : [a.ownerName || '-'].concat(people).map((n) => query(collection(db, 'taskOverlays'), where('owner', '==', n)))
     .concat(a.taskScope === 'business' ? a.businesses.map((b) => query(collection(db, 'taskOverlays'), where('biz', '==', b))) : []);
   stopOverlays = listenMerged(ovQueries, (d) => Object.assign({}, clean(d.data()), { id: d.id, updatedAt: null }),
     (list) => { overlays = {}; list.forEach((o) => { overlays[o.id] = o; }); pushTasks(); },
