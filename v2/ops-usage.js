@@ -129,7 +129,7 @@
     var lastOk = status && status.lastOkAt ? status.lastOkAt : 0, lastRun = status && status.lastRunAt ? status.lastRunAt : 0;
     if (!status) health = { key: 'none', word: 'No sync recorded yet', line: '', error: '' };
     else {
-      var bad = !!(status.error && String(status.error).length) || !lastOk || nowMs - lastOk > HEALTH_MS;
+      var bad = !!(status.error && String(status.error).length) || !lastOk;
       health = {
         key: bad ? 'bad' : 'ok', word: bad ? 'Needs attention' : 'Healthy',
         line: 'Last run ' + (lastRun ? timeIn(lastRun, zone, nowMs) : 'unknown') + '. Last successful run ' + (lastOk ? timeIn(lastOk, zone, nowMs) : 'none yet') + '.',

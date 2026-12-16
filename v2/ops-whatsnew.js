@@ -1,0 +1,76 @@
+// What's New window (release 3.01). Entries are plain sentences for the people who use the dashboard.
+// catchUp covers everything since v01.00.28. releases holds one entry for each later release, newest last.
+// A browser that has never closed the window is treated as sitting on v01.00.28 and sees the catch up plus every release entry.
+// Every staging build adds an entry whose id equals the build number. A production release shows the entries up to its own number.
+(function () {
+  var ORDER = ['Tasks', 'Contacts and Opportunities', 'Navigation and Look', 'Settings and Access', 'Speed and Privacy'];
+  var catchUp = [
+    { name: 'Tasks', items: [
+      'Dashboard tasks save in three steps: Save, Review Your Changes, then Confirm And Save.',
+      'Every change writes a History entry that says what changed, with who and when, and a From and To for each field.',
+      'Task Details has a new layout with a Linked Contact, a GoHighLevel account band, and a highlight on the task you opened.',
+      'Add Task filters contacts by business, supports search, and shows names in proper case.',
+      'Edits to GoHighLevel tasks stay in the dashboard. People with GHL Write Access can send them to GoHighLevel after the review step.',
+      'The Conflict card shows the real dashboard and GoHighLevel dates.'
+    ] },
+    { name: 'Contacts and Opportunities', items: [
+      'The contact record follows the GoHighLevel layout: Details, Activity, and a right panel for Tasks, Notes, Opportunities, and Appointments.',
+      'Edit a contact with one Edit, one Save, and one review window (GHL Write Access).',
+      'Jump To A Contact searches across contacts from the record.',
+      'Deals are now called Opportunities. Edit Opportunity changes stage, status, and value (GHL Write Access).',
+      'Magis Courts joins Osage and ComplyDQ as a GoHighLevel account.'
+    ] },
+    { name: 'Navigation and Look', items: [
+      'The Businesses group is now Tasks, with a colour dot beside each business name.',
+      'Content Review has a dropdown: ComplyDQ, and Magis Courts (Pending integration).',
+      'The Change Log reads as one sentence per change, with a Details button that opens the full change.',
+      'Overview shows open Opportunities by stage.'
+    ] },
+    { name: 'Settings and Access', items: [
+      'Settings has three tabs: General, User Management (Admins), and Usage.',
+      'Your Settings, time zone, and start page save for you and apply to every date and time.',
+      'The Usage tab shows reads, writes, and sync health.',
+      'User Management has a side panel, a Businesses grid, and a task scope that can include selected people.'
+    ] },
+    { name: 'Speed and Privacy', items: [
+      'Pages load faster and read far less data.',
+      'The saved copy in your browser is removed when you sign out or when a different person signs in.'
+    ] }
+  ];
+  var releases = [
+    { id: '3.01', groups: [
+      { name: 'Settings and Access', items: [
+        'Usage tab: the sync health pill turns red only when the sync reports an error or has never run successfully.',
+        'A What\'s New window opens after each release. The What\'s New button in Settings, General opens the full list.'
+      ] },
+      { name: 'Navigation and Look', items: [
+        'Feature Pipeline lists finished work in a Shipped group, and the backlog shows the next major features.'
+      ] }
+    ] }
+  ];
+
+  function nums(v) { return String(v || '').replace(/^v/i, '').split('.').map(function (x) { return Number(x) || 0; }); }
+  function cmp(a, b) {
+    var x = nums(a), y = nums(b), n = Math.max(x.length, y.length);
+    for (var i = 0; i < n; i++) { var d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0 ? -1 : 1; }
+    return 0;
+  }
+  function current() { return String(window.OPS_RELEASE || ''); }
+  function merge(lists) {
+    var by = {};
+    lists.forEach(function (groups) {
+      groups.forEach(function (g) { (by[g.name] = by[g.name] || []).push.apply(by[g.name], g.items); });
+    });
+    return ORDER.filter(function (n) { return by[n]; }).map(function (n) { return { name: n, items: by[n] }; });
+  }
+  function key(email) { return 'opsWhatsNew:' + String(email || '').toLowerCase(); }
+  function seen(email) { try { return window.localStorage.getItem(key(email)) || ''; } catch (e) { return ''; } }
+  function markSeen(email) { try { window.localStorage.setItem(key(email), current()); } catch (e) { /* storage blocked: the window shows again next time */ } }
+  function upTo(r) { return !current() || cmp(r.id, current()) <= 0; }
+  function all() { return merge([catchUp].concat(releases.filter(upTo).map(function (r) { return r.groups; }))); }
+  function since(lastSeen) {
+    if (!lastSeen) return all();
+    return merge(releases.filter(function (r) { return upTo(r) && cmp(r.id, lastSeen) > 0; }).map(function (r) { return r.groups; }));
+  }
+  window.OpsWhatsNew = { catchUp: catchUp, releases: releases, since: since, all: all, seen: seen, markSeen: markSeen, current: current, compare: cmp };
+})();
