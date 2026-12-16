@@ -2,9 +2,12 @@
 // v01.00.31: counts usage per person per Pacific day (usageUser), loads contacts only when the page asks, and reads usage for the Usage tab.
 // v01.00.32: the Usage tab reads a just saved last seen time as an estimate.
 // v01.00.33: write back. A person with the ghlWrite page key queues changes for GoHighLevel (changeQueue) and watches each item.
-import { collection, doc, onSnapshot, getDoc, getDocs, getCountFromServer, setDoc, updateDoc, serverTimestamp, increment, documentId, query, orderBy, limit, where }
+import { collection, doc, onSnapshot, getDoc, getDocs, getCountFromServer, setDoc, updateDoc, serverTimestamp, increment, documentId, query, orderBy, limit, where, writeBatch }
   from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
-import { db } from './auth-gate.js';
+import { db, auth } from './auth-gate.js';
+
+// Release 3.02: the native Content Review screen (cr-app.js) shares this Firestore connection and this sign in.
+window.OpsFs = { db, collection, doc, getDoc, getDocs, onSnapshot, setDoc, updateDoc, writeBatch, serverTimestamp, user: () => auth.currentUser };
 import { applyOverlays, buildOverlayWrite, applyNotes } from './ops-overlay.js';
 
 let stop = null;

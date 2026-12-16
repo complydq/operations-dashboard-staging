@@ -46,6 +46,17 @@
       { name: 'Navigation and Look', items: [
         'Feature Pipeline lists finished work in a Shipped group, and the backlog shows the next major features.'
       ] }
+    ] },
+    { id: '3.02', groups: [
+      { name: 'Tasks', items: [
+        'Review activity creates Dashboard tasks named after the post: changes requested, a fully approved batch, a batch ready for review, and a missed review date. A task opens its post with Open Post In Content Review.'
+      ] },
+      { name: 'Navigation and Look', items: [
+        'Content Review opens as a page of the dashboard, with the dashboard sign in and the dashboard theme.'
+      ] },
+      { name: 'Settings and Access', items: [
+        'User Management sets each person\'s Content Review role (Commenter or Approver) and whether they can upload batches.'
+      ] }
     ] }
   ];
 
