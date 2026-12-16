@@ -66,6 +66,12 @@
       { name: 'Tasks', items: [
         'Content Review creates the review task for Commenters as well as Approvers.'
       ] }
+    ] },
+    { id: '3.04', groups: [
+      { name: 'Navigation and Look', items: [
+        'On a phone, Contacts has one row of controls (Search, Filters, Select), and Select shows the checkboxes and the Export button.',
+        'On a phone, a contact record shows one section at a time (Details, Activity, Tasks, Notes, Opportunities, Appointments), with Previous and Next at the bottom centre.'
+      ] }
     ] }
   ];
 
