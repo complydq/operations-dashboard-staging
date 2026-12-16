@@ -57,6 +57,15 @@
       { name: 'Settings and Access', items: [
         'User Management sets each person\'s Content Review role (Commenter or Approver) and whether they can upload batches.'
       ] }
+    ] },
+    { id: '3.03', groups: [
+      { name: 'Navigation and Look', items: [
+        'The dashboard now works on a phone with the same features as the desktop: a bottom bar, a Menu, full screen Task Details, and cards for Contacts and Opportunities.',
+        'Long lists on a phone show the first few items, with View All or Show More for the rest.'
+      ] },
+      { name: 'Tasks', items: [
+        'Content Review creates the review task for Commenters as well as Approvers.'
+      ] }
     ] }
   ];
 
