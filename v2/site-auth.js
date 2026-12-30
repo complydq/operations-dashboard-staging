@@ -1,18 +1,2 @@
-// Connects Firebase sign in and live data to the prototype page through window.OpsAuth and window.OpsData.
-import { startAuthGate, signIn, signOutUser } from './auth-gate.js';
-import { startData, stopData } from './site-data.js';
-
-const first = (user) => {
-  const raw = (user.displayName || user.email.split('@')[0] || '').split(/[ ._]/)[0];
-  return raw ? raw[0].toUpperCase() + raw.slice(1) : 'Someone';
-};
-
-window.OpsAuth.setImpl({ signIn: () => signIn().catch(() => {}), signOut: () => signOutUser() });
-startAuthGate({
-  onApproved: (user, access) => {
-    window.OpsAuth.emit({ state: 'in', email: user.email, first: first(user), photo: user.photoURL || '', access });
-    startData(user.email, access);
-  },
-  onSignedOut: () => { stopData(); window.OpsAuth.emit({ state: 'out' }); },
-  onDenied: (email, why) => { stopData(); window.OpsAuth.emit({ state: 'denied', email, why: why || 'unapproved' }); }
-});
+/* Operations Dashboard. Owned by ComplyDQ. All rights reserved. Copying or reuse without written permission is not allowed. */
+import{startAuthGate as e,signIn as n,signOutUser as a}from"./auth-gate.js";import{startData as p,stopData as o}from"./site-data.js";const s=t=>{const i=(t.displayName||t.email.split("@")[0]||"").split(/[ ._]/)[0];return i?i[0].toUpperCase()+i.slice(1):"Someone"};window.OpsAuth.setImpl({signIn:()=>n().catch(()=>{}),signOut:()=>a()}),e({onApproved:(t,i)=>{window.OpsAuth.emit({state:"in",email:t.email,first:s(t),photo:t.photoURL||"",access:i}),p(t.email,i)},onSignedOut:()=>{o(),window.OpsAuth.emit({state:"out"})},onDenied:(t,i)=>{o(),window.OpsAuth.emit({state:"denied",email:t,why:i||"unapproved"})}});
