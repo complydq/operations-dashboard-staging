@@ -1,7 +1,7 @@
 // Usage tab model for the Operations Dashboard (v01.00.31). v01.00.33: the By person table and the Person list include every enabled person from the roster. Plain functions, no page or database code.
 // The page calls OpsUsage.build(...) and shows the result. Days are Pacific dates (YYYY-MM-DD).
 (function (root) {
-  var FREE_READS = 50000, FREE_WRITES = 20000, MAX_DAYS = 90, HEALTH_MS = 15 * 60 * 1000;
+  var FREE_READS = 50000, FREE_WRITES = 20000, WEB_LIMIT = 20000, MAX_DAYS = 90, HEALTH_MS = 15 * 60 * 1000;
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var SIZES = [10, 15, 25, 50];
@@ -108,7 +108,7 @@
     function dayInfo(ymd) {
       var d = byDay[ymd] || { all: { opens: 0, docs: 0, actions: 0 }, by: {} }, dd = dailyBy[ymd];
       var bridge = dd && typeof dd.bridgeReads === 'number' ? dd.bridgeReads : null;
-      return { day: ymd, opens: d.all.opens, docs: d.all.docs, actions: d.all.actions, by: d.by, bridge: bridge, writes: dd && typeof dd.bridgeWrites === 'number' ? dd.bridgeWrites : null, est: d.all.docs + (bridge || 0) };
+      return { day: ymd, opens: d.all.opens, docs: d.all.docs, actions: d.all.actions, by: d.by, bridge: bridge, writes: dd && typeof dd.bridgeWrites === 'number' ? dd.bridgeWrites : null, web: dd && typeof dd.webRequests === 'number' ? dd.webRequests : null, est: d.all.docs + (bridge || 0) };
     }
     var personKey = o.person && o.person !== 'all' ? o.person : '';
     var personName = personKey ? (people[personKey] ? people[personKey].name : personKey.split('@')[0]) : '';
@@ -160,6 +160,8 @@
       tiles.push(tile('Reads ' + when + ' (estimate)', num(totEst), 'of ' + num(FREE_READS) + ' free', pctOf(totEst, FREE_READS), syncNote(tot.docs, tot.bridge)));
       var w1 = infos[0].writes;
       tiles.push(w1 === null ? tile('Writes ' + when + ' (sync)', '', '', null, 'Waiting for the new sync script', true) : tile('Writes ' + when + ' (sync)', num(w1), 'of ' + num(FREE_WRITES) + ' free', pctOf(w1, FREE_WRITES), ''));
+      var wr1 = infos[0].web;
+      tiles.push(wr1 === null ? tile('Web Requests ' + when + ' (Sync)', '', '', null, 'Waiting for the new sync script', true) : tile('Web Requests ' + when + ' (Sync)', num(wr1), 'of about ' + num(WEB_LIMIT) + ' a day', pctOf(wr1, WEB_LIMIT), 'Google sets this limit and can change the limit.'));
     } else {
       var best = infos.reduce(function (a, x) { return x.est > a.est ? x : a; }, { est: -1 });
       var over = infos.filter(function (x) { return pctOf(x.est, FREE_READS) >= 80; }).length;
@@ -167,6 +169,15 @@
       tiles.push(tile('Reads in the range (estimate)', num(totEst), '', null, 'About ' + num(per) + ' a day. ' + syncNote(tot.docs, tot.bridge)));
       tiles.push(tile('Busiest day', num(Math.max(0, best.est)), 'of ' + num(FREE_READS) + ' free', pctOf(Math.max(0, best.est), FREE_READS), (best.day ? dayLabel(best.day) + '. ' : '') + (over ? over + (over === 1 ? ' day passed' : ' days passed') + ' 80% of the free amount.' : 'No day passed 80% of the free amount.')));
       tiles.push(anyWrites ? tile('Writes in the range (sync)', num(writesTotal), '', null, '') : tile('Writes in the range (sync)', '', '', null, 'Waiting for the new sync script', true));
+      var anyWeb = infos.some(function (x) { return x.web !== null; }), webTotal = sum(function (x) { return x.web || 0; });
+      var webBest = infos.reduce(function (a, x) { return (x.web || 0) > a.v ? { v: x.web || 0, day: x.day } : a; }, { v: -1, day: '' });
+      tiles.push(anyWeb ? tile('Web Requests In The Range (Sync)', num(webTotal), '', null, 'Busiest day: ' + num(Math.max(0, webBest.v)) + (webBest.day ? ' on ' + dayLabel(webBest.day) : '') + ', ' + pctOf(Math.max(0, webBest.v), WEB_LIMIT) + '% of about ' + num(WEB_LIMIT) + '.') : tile('Web Requests In The Range (Sync)', '', '', null, 'Waiting for the new sync script', true));
+    }
+    if (!personKey) {
+      var paceNames = { core: 'Core Hours', evening: 'Evening', night: 'Overnight', weekend: 'Weekend', flat: 'All Day' };
+      var pb = status && status.paceBand ? status.paceBand : '', pm = status && typeof status.paceMinutes === 'number' ? status.paceMinutes : 0;
+      var every = pm === 60 ? 'Every hour' : pm > 60 && pm % 60 === 0 ? 'Every ' + (pm / 60) + ' hours' : 'Every ' + pm + ' minutes';
+      tiles.push(pb && pm ? tile('Sync Pace', every, '', null, (paceNames[pb] || pb) + '. Set at the last sync run.') : tile('Sync Pace', '', '', null, 'Waiting for the new sync script', true));
     }
 
     // By person.

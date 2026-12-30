@@ -99,8 +99,8 @@ async function loadUsage(from, to) {
   const est = { serverTimestamps: 'estimate' };
   return {
     users: u.docs.map((x) => { const v = x.data(est); return { day: v.day, email: v.email, name: v.name || '', opens: v.opens || 0, docsLoaded: v.docsLoaded || 0, actions: v.actions || 0, lastSeen: ms(v.lastSeen) || ms(v.updatedAt) }; }),
-    daily: d.docs.map((x) => { const v = x.data(); return { day: x.id, bridgeReads: typeof v.bridgeReads === 'number' ? v.bridgeReads : null, bridgeWrites: typeof v.bridgeWrites === 'number' ? v.bridgeWrites : null }; }),
-    status: st ? { lastRunAt: ms(st.lastRunAt), lastOkAt: ms(st.lastOkAt), error: typeof st.error === 'string' ? st.error : '', fsReads: typeof st.fsReads === 'number' ? st.fsReads : null, fsWrites: typeof st.fsWrites === 'number' ? st.fsWrites : null } : null,
+    daily: d.docs.map((x) => { const v = x.data(); return { day: x.id, bridgeReads: typeof v.bridgeReads === 'number' ? v.bridgeReads : null, bridgeWrites: typeof v.bridgeWrites === 'number' ? v.bridgeWrites : null, webRequests: typeof v.webRequests === 'number' ? v.webRequests : null }; }),
+    status: st ? { lastRunAt: ms(st.lastRunAt), lastOkAt: ms(st.lastOkAt), error: typeof st.error === 'string' ? st.error : '', fsReads: typeof st.fsReads === 'number' ? st.fsReads : null, fsWrites: typeof st.fsWrites === 'number' ? st.fsWrites : null, paceBand: typeof st.paceBand === 'string' ? st.paceBand : '', paceMinutes: typeof st.paceMinutes === 'number' ? st.paceMinutes : null } : null,
     counts: { tasks, contacts, deals, log },
     roster: rosterSnap && rosterSnap.exists() && Array.isArray(rosterSnap.data().users) ? rosterSnap.data().users.map((x) => ({ email: String(x.email || ''), name: String(x.name || ''), enabled: x.enabled === true })) : null
   };

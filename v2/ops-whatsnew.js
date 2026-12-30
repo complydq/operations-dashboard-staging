@@ -72,6 +72,28 @@
         'On a phone, Contacts has one row of controls (Search, Filters, Select), and Select shows the checkboxes and the Export button.',
         'On a phone, a contact record shows one section at a time (Details, Activity, Tasks, Notes, Opportunities, Appointments), with Previous and Next at the bottom centre.'
       ] }
+    ] },
+    { id: '4.01', groups: [
+      { name: 'Tasks', items: [
+        'Tasks has an Add Task button (a plus) next to Clear Filters. It opens a new task in the full Task Details view, with Subtasks, Notes, Linked Contact, and History.',
+        'A new task saves with Save and the Review Your Task window. Discard removes the new task before anything is stored.',
+        'Add Follow-Up is gone. Add Task links a contact.'
+      ] },
+      { name: 'Navigation and Look', items: [
+        'The round blue button in the corner is now the Knowledge Base button, with a chat icon. It opens Ask The Knowledge Base on every page.'
+      ] },
+      { name: 'Speed and Privacy', items: [
+        'The sync follows core hours (Monday to Friday, 8 AM to 6 PM Central Time) with a lighter pace in the evening, overnight, and on weekends, so data refreshes most often when the team works.'
+      ] }
+    ] },
+    { id: '4.02', groups: [
+      { name: 'Settings and Access', items: [
+        'The Usage tab has a Web Requests tile (how many of the daily Apps Script web requests the sync used) and a Sync Pace tile (how often the sync runs right now).'
+      ] },
+      { name: 'Speed and Privacy', items: [
+        'The sync makes fewer calls to the database when the write queue was just checked.',
+        'A safeguard in the sync script keeps GoHighLevel writes off for any Firebase project other than the live one.'
+      ] }
     ] }
   ];
 

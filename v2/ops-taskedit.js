@@ -1,9 +1,9 @@
-// Task editing model for the Operations Dashboard (v01.00.39). Plain functions, no page or database code.
+// Task editing model for the Operations Dashboard (v01.00.39). Release 4.01 adds the Business field for a new task. Plain functions, no page or database code.
 // A Dashboard task is edited as a draft, summarised in a Review Your Changes window, and saved on confirm.
 // Every confirmed change writes one history entry that lists each field with its old and new value.
 (function (root) {
-  var FIELD_LABEL = { title: 'Title', desc: 'Description', owner: 'Owner', due: 'Due Date', status: 'Status', cid: 'Linked Contact' };
-  var ORDER = ['title', 'desc', 'owner', 'due', 'status', 'cid'];
+  var FIELD_LABEL = { title: 'Title', desc: 'Description', owner: 'Owner', due: 'Due Date', status: 'Status', cid: 'Linked Contact', biz: 'Business' };
+  var ORDER = ['title', 'desc', 'owner', 'due', 'status', 'cid', 'biz'];
   var US = '\u001F';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var CLIP = 300;
@@ -89,6 +89,7 @@
     if (/^Subtask "/.test(f)) return 'Updated a subtask';
     if (/ sent a change to GoHighLevel: New task/.test(head)) return 'Created a task in GoHighLevel';
     if (/ sent a change to GoHighLevel/.test(head)) return 'Sent to GoHighLevel: ' + list;
+    if (/ created ".*" in the dashboard/.test(head)) return 'Created a task';
     if (/ added access for /.test(head)) return 'Added access';
     if (/ changed access for /.test(head)) return 'Changed access: ' + list;
     return 'Changed ' + list;
