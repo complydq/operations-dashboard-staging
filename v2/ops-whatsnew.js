@@ -94,6 +94,25 @@
         'The sync makes fewer calls to the database when the write queue was just checked.',
         'A safeguard in the sync script keeps GoHighLevel writes off for any Firebase project other than the live one.'
       ] }
+    ] },
+    { id: '4.03', groups: [
+      { name: 'Tasks', items: [
+        'A GoHighLevel task shows a read only GoHighLevel Owner line in Task Details.'
+      ] },
+      { name: 'Contacts and Opportunities', items: [
+        'The contact record shows Do Not Disturb and Followers (read only) when GoHighLevel sends them.',
+        'The Activity feed has Tags and Tasks events, from changes made in the dashboard.',
+        'Edit Opportunity can change the Opportunity Name and the Opportunity Owner (GHL Write Access).'
+      ] },
+      { name: 'Settings and Access', items: [
+        'The Usage tab splits Actions into four kinds: Logged changes, Tasks created, Sent to GoHighLevel, and Contact notes.',
+        'A new Clean Up page lists old, empty, and duplicate tasks, contacts, and opportunities by account. The page only lists findings and changes nothing.'
+      ] },
+      { name: 'Navigation and Look', items: [
+        'On a phone, User Management, Change Log, and the Usage tables are cards. Each card shows a label for every value, and nothing scrolls sideways.',
+        'The Guided Tour works on a phone. Start the tour from the Menu. The tour keeps its 11 cards and points at the bottom bar and the task cards.',
+        'The Guided Tour card named A Task shows again on the desktop (it skipped itself before).'
+      ] }
     ] }
   ];
 

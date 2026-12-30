@@ -187,6 +187,8 @@
       out.stage = { pipelineId: ps[0], stageId: ps[1], stageName: names.stage, pipelineName: names.pipeline };
     }
     if (draft && draft.status && draft.status !== (base.status || 'open')) out.status = draft.status;
+    if (draft && draft.name !== undefined && String(draft.name).trim() !== String(base.name || '').trim()) out.name = String(draft.name).trim();
+    if (draft && draft.assignedTo && draft.assignedTo !== (base.assignedTo || '')) out.owner = { id: draft.assignedTo, name: userName(refs, draft.assignedTo), fromName: base.assignedTo ? userName(refs, base.assignedTo) : '' };
     if (draft && draft.value !== undefined && String(draft.value).trim() !== String(base.value == null ? '' : base.value).trim() && String(draft.value).trim() !== '') out.value = String(draft.value).trim();
     return out;
   }
@@ -202,6 +204,7 @@
       if (!isFinite(n) || n < 0 || !/^\d+(\.\d{1,2})?$/.test(ch.value)) return 'Enter the deal value as a number of zero or more, such as 2500 or 2500.50.';
     }
     if (ch.status && !DEAL_STATUS[ch.status]) return 'Choose Open, Won, Lost, or Abandoned.';
+    if (Object.prototype.hasOwnProperty.call(ch, 'name') && (!ch.name || ch.name.length > 200)) return 'Enter an opportunity name of 1 to 200 characters.';
     return '';
   }
   function money(v) { var n = Number(v); return isFinite(n) ? '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 }) : plain(v); }
@@ -209,13 +212,17 @@
     var rows = [];
     if (ch.stage) rows.push({ field: 'Pipeline Stage', from: plain(base.stage), to: ch.stage.stageName || 'Selected stage' });
     if (ch.status) rows.push({ field: 'Status', from: DEAL_STATUS[base.status || 'open'] || plain(base.status), to: DEAL_STATUS[ch.status] });
+    if (Object.prototype.hasOwnProperty.call(ch, 'name')) rows.push({ field: 'Opportunity Name', from: plain(base.name), to: ch.name });
+    if (ch.owner) rows.push({ field: 'Opportunity Owner', from: ch.owner.fromName || 'Not set', to: ch.owner.name || ch.owner.id });
     if (Object.prototype.hasOwnProperty.call(ch, 'value')) rows.push({ field: 'Deal Value', from: money(base.value || 0), to: money(ch.value) });
     return rows;
   }
   function dealItems(deal, ch) {
     var items = [], base = { account: deal.account, contactId: deal.contactId, taskId: deal.id };
-    if (ch.stage || Object.prototype.hasOwnProperty.call(ch, 'value')) {
+    if (ch.stage || ch.owner || Object.prototype.hasOwnProperty.call(ch, 'name') || Object.prototype.hasOwnProperty.call(ch, 'value')) {
       var p = { dealId: deal.id };
+      if (Object.prototype.hasOwnProperty.call(ch, 'name')) p.name = ch.name;
+      if (ch.owner) p.assignedTo = ch.owner.id;
       if (ch.stage) { p.pipelineId = ch.stage.pipelineId; p.stageId = ch.stage.stageId; p.stageName = ch.stage.stageName; p.pipelineName = ch.stage.pipelineName; }
       if (Object.prototype.hasOwnProperty.call(ch, 'value')) p.value = Number(ch.value);
       items.push(Object.assign({ type: 'deal.update', payload: p }, base));
@@ -298,12 +305,27 @@
     return raw[key] || '';
   }
   // Sections with their fields. defs are the custom field definitions of the contact's account (may be empty).
+  // Release 4.03: read only rows from the stored GoHighLevel contact (its raw copy). A row appears only when the contact holds that field.
+  function dndText(raw) {
+    if (!raw || (raw.dnd === undefined && !raw.dndSettings)) return null;
+    if (raw.dnd === true) return 'On for every channel';
+    var on = [], s = raw.dndSettings;
+    if (s && typeof s === 'object') Object.keys(s).forEach(function (k) { var v = s[k]; if (v === true || (v && (v.status === 'active' || v.active === true))) on.push(k); });
+    return on.length ? 'On for ' + on.join(', ') : 'Off';
+  }
+  function readOnlyRows(con) {
+    var raw = con && con.raw, rows = [], d = dndText(raw);
+    if (d !== null) rows.push({ key: 'view.dnd', label: 'Do Not Disturb', type: 'TEXT', input: 'view', options: [], value: d, editable: false });
+    if (raw && Array.isArray(raw.followers)) rows.push({ key: 'view.followers', label: 'Followers', type: 'TEXT', input: 'view', options: [], value: raw.followers.length ? (con.followerNames && con.followerNames.length ? con.followerNames : raw.followers).join(', ') : 'None', editable: false });
+    return rows;
+  }
   function recordSections(con, defs) {
     var cfVal = {}; (con.customFields || []).forEach(function (x) { if (x && x.id) cfVal[x.id] = x.value; });
     var by = {}, order = [];
     function sec(name) { if (!by[name]) { by[name] = []; order.push(name); } return by[name]; }
     SECTION_ORDER.forEach(function (n) { sec(n); });
     STD_FIELDS.forEach(function (f) { sec(f.section).push({ key: 'std.' + f.key, label: f.label, type: f.type, input: INPUT_OF[f.type], options: [], value: stdValue(con, f.key), editable: true }); });
+    readOnlyRows(con).forEach(function (r) { sec('Contact').push(r); });
     (defs || []).slice().sort(function (a, b) { return (a.pos || 0) - (b.pos || 0); }).forEach(function (d) {
       var input = INPUT_OF[d.type];
       sec(d.group || 'Additional Info').push({ key: 'cf.' + d.id, label: d.name, type: d.type, input: input || 'view', options: d.options || [], value: cfVal[d.id] === undefined ? '' : cfVal[d.id], editable: !!input });
@@ -388,7 +410,7 @@
   var STATUS_TEXT = { open: 'Open', won: 'Won', lost: 'Lost', abandoned: 'Abandoned' };
   function cap(x) { x = String(x || ''); return x ? x.charAt(0).toUpperCase() + x.slice(1) : ''; }
   // Events the dashboard can prove: the contact, its notes, its opportunities, and its appointments. Each has a time, a title, who did it, and a detail.
-  function activityEvents(con, deals, appts, zone) {
+  function activityEvents(con, deals, appts, zone, more) {
     var out = [];
     var add = function (kind, title, by, at, detail, hl) { if (at) out.push({ kind: kind, title: title, by: by || 'GoHighLevel', at: at, detail: detail || '', hl: !!hl }); };
     add('contact', 'Contact created', 'GoHighLevel', ms(con.dateAdded), con.name || '');
@@ -407,9 +429,10 @@
       add('appts', 'Appointment booked', 'GoHighLevel', cr, (a.title || 'Appointment') + '\n' + when + (a.calendar ? '\n' + a.calendar : ''));
       if (up && up - cr > 60000 && a.status) add('appts', 'Appointment status changed to ' + cap(a.status), 'GoHighLevel', up, (a.title || 'Appointment') + '\n' + when);
     });
+    (more || []).forEach(function (e) { if (e && e.at) out.push(e); });
     return out;
   }
-  var KIND_LABEL = { all: 'All', notes: 'Notes', opps: 'Opportunities', appts: 'Appointments', contact: 'Contact' };
+  var KIND_LABEL = { all: 'All', notes: 'Notes', opps: 'Opportunities', appts: 'Appointments', contact: 'Contact', tags: 'Tags', tasks: 'Tasks' };
   var DUR_DAYS = { today: 0, '7': 7, '30': 30 };
   function dayKey(at, zone) { return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(at)); }
   function dayLabel(at, now, zone) {

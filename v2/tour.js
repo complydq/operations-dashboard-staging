@@ -40,6 +40,26 @@
     { title: 'Help', body: 'Select Support to email Geri from any page. Open the Knowledge Base for answers, or select Guided Tour to replay this tour.', el: function () { return first('button[aria-label="Contact Support"]'); }, skipIf: function () { return !first('button[aria-label="Contact Support"]'); } },
     { title: 'You Are Ready', body: 'That is the tour. Pick a task and get started.' }
   ];
+  // Release 4.03: the tour on a phone points at the bottom bar and the cards. The cards and their order stay the same.
+  var base = steps.slice();
+  function phone() { return !!(window.matchMedia && matchMedia('(max-width:759px)').matches); }
+  function pmBtn(text) { var l = document.querySelectorAll('.pm-bar .pm-btn'); for (var k = 0; k < l.length; k++) if (vis(l[k]) && l[k].innerText.trim().indexOf(text) === 0) return l[k]; return null; }
+  // The A Task card skipped itself on every desktop build since the task table replaced the old task rows. It now finds the table row button or a phone card.
+  function taskCard() { return first('.pm-card .pm-body') || first('table.contacts-table tbody tr td:nth-child(2) button') || taskRow(); }
+  base.forEach(function (s) { if (s.title === 'A Task') { s.el = taskCard; s.skipIf = function () { return !taskCard(); }; } });
+  var PH = {
+    'Navigation': { body: 'The bottom bar holds Home, Tasks, Contacts, and Menu. Menu opens every other page, in groups: Tasks, GoHighLevel and Marketing.', el: function () { return q('.pm-bar'); } },
+    'All Tasks': { body: 'Every task from the dashboard and from GoHighLevel lives here.', hint: 'Select Tasks.', el: function () { return pmBtn('Tasks'); }, skipIf: function () { return !pmBtn('Tasks'); } },
+    'A Task': { body: 'Select a card to open Task Details: change the status, add subtasks and add notes. Dashboard tasks save as you go.', hint: '', hit: false, el: taskCard, skipIf: function () { return !taskCard(); } },
+    'GoHighLevel': { body: 'Contacts and Opportunities come from GoHighLevel. Contacts lists every contact with tags and notes. Opportunities (in Menu) shows each pipeline by account.', el: function () { return pmBtn('Contacts'); }, skipIf: function () { return !pmBtn('Contacts'); } },
+    'Marketing': { body: 'Menu opens Marketing Dashboard and Content Review. Content Review holds LinkedIn posts that wait for feedback.', el: function () { return pmBtn('Menu'); }, skipIf: function () { return !pmBtn('Menu'); } },
+    'More Pages': { body: 'Menu also lists Archived, Change Log, Feature Pipeline, and Settings. Archived lists closed tasks. Change Log lists every edit.', el: function () { return pmBtn('Menu'); }, skipIf: function () { return !pmBtn('Menu'); } }
+  };
+  function stepsFor() {
+    if (!phone()) return base;
+    return base.map(function (s) { var o = PH[s.title]; if (!o) return s; var c = {}; Object.keys(s).forEach(function (k) { c[k] = s[k]; }); Object.keys(o).forEach(function (k) { c[k] = o[k]; }); return c; });
+  }
+  function goHome() { if (phone()) { var b = pmBtn('Home'); if (b) b.click(); } else goPage('Overview'); }
   var on = false, i = 0, dir = 1, nodes = null, timer = 0, adv = false, opener = null;
   function build() {
     if (nodes) return nodes;
@@ -107,11 +127,11 @@
     try { localStorage.setItem(KEY, '1'); } catch (e) {}
     document.removeEventListener('click', onClick, true); document.removeEventListener('keydown', onKey, true);
     removeEventListener('resize', paint); removeEventListener('scroll', paint, true);
-    goPage('Overview'); scrollTo(0, 0);
+    goHome(); scrollTo(0, 0);
     if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
   }
   function start() {
-    if (on) return; build(); opener = document.activeElement; goPage('Overview');
+    if (on) return; build(); opener = document.activeElement; steps = stepsFor(); goHome();
     i = 0; dir = 1; on = true; document.addEventListener('click', onClick, true); document.addEventListener('keydown', onKey, true);
     addEventListener('resize', paint); addEventListener('scroll', paint, true);
     setTimeout(function () { if (on) render(); }, 150);

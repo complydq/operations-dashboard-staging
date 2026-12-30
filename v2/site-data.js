@@ -43,24 +43,26 @@ let contactsState = 'idle'; // idle, loading, ready
 // ---- Usage counting (v01.00.31). Counts only opens, records loaded, actions, and last seen. Never page names or content. ----
 const FIRST_FLUSH_MS = 8000;
 const FLUSH_EVERY_MS = 300000;
-const usage = { docs: 0, actions: 0, sentOpen: false, busy: null, first: null, every: null, onHide: null };
+const usage = { docs: 0, actions: 0, act: { Log: 0, Task: 0, Ghl: 0, Note: 0 }, sentOpen: false, busy: null, first: null, every: null, onHide: null };
 export function pacificDay(d) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d || new Date());
 }
 const countDocs = (n) => { if (n > 0) usage.docs += n; };
-const countAction = () => { usage.actions += 1; };
+// Release 4.03: each action also counts in one of four kinds: Log (a logged change), Task (a task created), Ghl (sent to GoHighLevel), Note (a contact note).
+const countAction = (kind) => { usage.actions += 1; if (kind && usage.act[kind] !== undefined) usage.act[kind] += 1; };
 // Adds the counts gathered since the last flush to the person's document for the current Pacific day.
 // A write grows opens by 0 or 1, records by up to 20,000, and actions by up to 50 (the rules limits). Any remainder waits for the next flush.
 export function flushUsage() {
   if (!who) return Promise.resolve(false);
   if (usage.busy) return usage.busy;
   const o = usage.sentOpen ? 0 : 1, docs = Math.min(usage.docs, 20000), acts = Math.min(usage.actions, 50);
-  usage.sentOpen = true; usage.docs -= docs; usage.actions -= acts;
+  const sp = { Log: Math.min(usage.act.Log, 50), Task: Math.min(usage.act.Task, 50), Ghl: Math.min(usage.act.Ghl, 50), Note: Math.min(usage.act.Note, 50) };
+  usage.sentOpen = true; usage.docs -= docs; usage.actions -= acts; Object.keys(sp).forEach((k) => { usage.act[k] -= sp[k]; });
   const day = pacificDay();
   const name = (window.OpsAuth && window.OpsAuth.first && window.OpsAuth.first()) || who.split('@')[0];
   usage.busy = setDoc(doc(db, 'usageUser', day + '__' + who.toLowerCase()), {
-    day, email: who.toLowerCase(), name, opens: increment(o), docsLoaded: increment(docs), actions: increment(acts), lastSeen: serverTimestamp(), updatedAt: serverTimestamp()
-  }, { merge: true }).then(() => true, () => { usage.sentOpen = usage.sentOpen && o === 0; usage.docs += docs; usage.actions += acts; return false; })
+    day, email: who.toLowerCase(), name, opens: increment(o), docsLoaded: increment(docs), actions: increment(acts), actLog: increment(sp.Log), actTask: increment(sp.Task), actGhl: increment(sp.Ghl), actNote: increment(sp.Note), lastSeen: serverTimestamp(), updatedAt: serverTimestamp()
+  }, { merge: true }).then(() => true, () => { usage.sentOpen = usage.sentOpen && o === 0; usage.docs += docs; usage.actions += acts; Object.keys(sp).forEach((k) => { usage.act[k] += sp[k]; }); return false; })
     .then((v) => { usage.busy = null; return v; });
   return usage.busy;
 }
@@ -98,7 +100,7 @@ async function loadUsage(from, to) {
   // A write that the server has not confirmed yet reads its server time as an estimate (not as empty), and the last seen time falls back to updatedAt.
   const est = { serverTimestamps: 'estimate' };
   return {
-    users: u.docs.map((x) => { const v = x.data(est); return { day: v.day, email: v.email, name: v.name || '', opens: v.opens || 0, docsLoaded: v.docsLoaded || 0, actions: v.actions || 0, lastSeen: ms(v.lastSeen) || ms(v.updatedAt) }; }),
+    users: u.docs.map((x) => { const v = x.data(est); return { day: v.day, email: v.email, name: v.name || '', opens: v.opens || 0, docsLoaded: v.docsLoaded || 0, actions: v.actions || 0, actLog: v.actLog || 0, actTask: v.actTask || 0, actGhl: v.actGhl || 0, actNote: v.actNote || 0, lastSeen: ms(v.lastSeen) || ms(v.updatedAt) }; }),
     daily: d.docs.map((x) => { const v = x.data(); return { day: x.id, bridgeReads: typeof v.bridgeReads === 'number' ? v.bridgeReads : null, bridgeWrites: typeof v.bridgeWrites === 'number' ? v.bridgeWrites : null, webRequests: typeof v.webRequests === 'number' ? v.webRequests : null }; }),
     status: st ? { lastRunAt: ms(st.lastRunAt), lastOkAt: ms(st.lastOkAt), error: typeof st.error === 'string' ? st.error : '', fsReads: typeof st.fsReads === 'number' ? st.fsReads : null, fsWrites: typeof st.fsWrites === 'number' ? st.fsWrites : null, paceBand: typeof st.paceBand === 'string' ? st.paceBand : '', paceMinutes: typeof st.paceMinutes === 'number' ? st.paceMinutes : null } : null,
     counts: { tasks, contacts, deals, log },
@@ -316,7 +318,7 @@ function queueChange(item) {
   if (!canWriteKey()) return Promise.reject({ code: 'permission-denied' });
   const ref = doc(collection(db, 'changeQueue'));
   const body = { type: item.type, account: item.account, contactId: item.contactId || '', taskId: item.taskId || '', payload: clean(item.payload || {}), requestedBy: who.toLowerCase(), requestedAt: serverTimestamp(), status: 'Pending' };
-  countAction();
+  countAction('Ghl');
   return setDoc(ref, body).then(() => { queueSnap(ref.id, { status: 'Pending', type: body.type, account: body.account, contactId: body.contactId, taskId: body.taskId, payload: body.payload }); watchQueueItem(ref.id); return ref.id; });
 }
 function saveQueueSpeed(m) {
@@ -343,12 +345,12 @@ if (window.OpsAccessAdmin) {
 
 window.OpsData.setImpl({
   logActivity: (text, taskId) => {
-    countAction();
+    countAction('Log');
     setDoc(doc(collection(db, 'activity')), { text: String(text), taskId: taskId || '', by: who, at: serverTimestamp() }).catch(() => {});
   },
   newId: () => doc(collection(db, 'tasks')).id,
   createTask: (id, t) => {
-    countAction();
+    countAction('Task');
     const body = clean(Object.assign({}, t, { src: 'Dashboard', sync: 'Saved', createdBy: who }));
     delete body.id;
     body.cid = String(t.cid || ''); // A Dashboard task may link a GoHighLevel contact (release 2.01). The link stays in the dashboard.
@@ -363,7 +365,7 @@ window.OpsData.setImpl({
     return setDoc(doc(db, 'taskOverlays', id), Object.assign(data, { updatedAt: serverTimestamp() }), { merge: true });
   },
   // Saves a note on a contact. The same noteId on a retry writes the same document, so a retry never doubles the note.
-  saveNote: (con, text, noteId) => { countAction(); return setDoc(doc(db, 'contactNotes', noteId), {
+  saveNote: (con, text, noteId) => { countAction('Note'); return setDoc(doc(db, 'contactNotes', noteId), {
     contactId: con.id, account: con.account || '', text: String(text), by: window.OpsAuth.first(), byEmail: who, at: serverTimestamp()
   }); },
   loadContacts: () => loadContacts(),

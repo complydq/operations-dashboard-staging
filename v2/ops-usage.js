@@ -141,6 +141,9 @@
     health.bg = health.key === 'bad' ? C.redBg : 'var(--wid)';
     health.errBg = C.redBg; health.errColor = C.redT;
 
+    // Release 4.03: the split of actions by kind, for the range and (optionally) one person.
+    var splitOf = function (email) { var s = { log: 0, task: 0, ghl: 0, note: 0 }; (data.users || []).forEach(function (u) { if (u.day >= from && u.day <= to && (!email || u.email === email)) { s.log += u.actLog || 0; s.task += u.actTask || 0; s.ghl += u.actGhl || 0; s.note += u.actNote || 0; } }); return s; };
+    var splitNote = function (s) { return (s.log + s.task + s.ghl + s.note) ? 'Logged changes: ' + num(s.log) + '. Tasks created: ' + num(s.task) + '. Sent to GoHighLevel: ' + num(s.ghl) + '. Contact notes: ' + num(s.note) + '.' : 'The split by kind fills in as people use the release 4.03 page.'; };
     // Tiles.
     function tile(title, big, of, pct, note, wait, limit) {
       var m = pct == null ? ['', ''] : meter(pct, C);
@@ -153,7 +156,7 @@
       infos.forEach(function (x) { var b = x.by[personKey]; if (b) { pd += b.docs; po += b.opens; pa += b.actions; } });
       tiles.push(tile('Reads by ' + personName + ' (estimate)', num(pd), '', null, pctOf(pd, totEst) + '% of all reads in the range.'));
       tiles.push(tile('Dashboard opens', num(po), '', null, ''));
-      tiles.push(tile('Actions', num(pa), '', null, ''));
+      tiles.push(tile('Actions', num(pa), '', null, splitNote(splitOf(personKey))));
       var personTot = { opens: po, docs: pd, actions: pa };
     } else if (single) {
       var when = from === today ? 'today' : from === addDays(today, -1) ? 'yesterday' : 'on ' + dayLabel(from);
@@ -173,6 +176,7 @@
       var webBest = infos.reduce(function (a, x) { return (x.web || 0) > a.v ? { v: x.web || 0, day: x.day } : a; }, { v: -1, day: '' });
       tiles.push(anyWeb ? tile('Web Requests In The Range (Sync)', num(webTotal), '', null, 'Busiest day: ' + num(Math.max(0, webBest.v)) + (webBest.day ? ' on ' + dayLabel(webBest.day) : '') + ', ' + pctOf(Math.max(0, webBest.v), WEB_LIMIT) + '% of about ' + num(WEB_LIMIT) + '.') : tile('Web Requests In The Range (Sync)', '', '', null, 'Waiting for the new sync script', true));
     }
+    if (!personKey) { tiles.push(tile('Actions (All People)', num(tot.actions), '', null, splitNote(splitOf('')))); }
     if (!personKey) {
       var paceNames = { core: 'Core Hours', evening: 'Evening', night: 'Overnight', weekend: 'Weekend', flat: 'All Day' };
       var pb = status && status.paceBand ? status.paceBand : '', pm = status && typeof status.paceMinutes === 'number' ? status.paceMinutes : 0;
