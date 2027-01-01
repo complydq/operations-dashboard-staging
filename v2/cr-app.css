@@ -505,3 +505,32 @@
 #cr-root *{box-sizing:border-box}
 #cr-root [hidden]{display:none!important}
 #cr-root .progress{left:16px;bottom:16px}
+/* ===== Dashboard design system layer (release 5.01). The review apps take the dashboard colours, type, shapes, and both themes. ===== */
+/* The LinkedIn post preview (.li-card) keeps the LinkedIn look, so reviewers see the post as readers will. */
+#cr-root{--head:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --surface:var(--bg);--li-bg:var(--bg);--slate:var(--line);--orange:var(--accent);--orange-hover:var(--accent);--orange-text:var(--accent);
+  --brown:var(--accent);--navy:var(--ink);--blue:var(--accent);--body-text:var(--ink);--onacc:var(--onaccent);font-family:var(--body)}
+#cr-root .hdr{background:var(--card);border-bottom:1px solid var(--line)}
+#cr-root .hdr-row{padding:10px 16px}
+#cr-root .hdr-title{font-size:18px;line-height:22px;border-left-color:var(--line)}
+#cr-root .btn,#cr-root .icon-btn,#cr-root .seg-btn,#cr-root .menu-item,#cr-root .tab,#cr-root .sel{font-family:var(--body);font-size:13px;min-height:38px;border-radius:var(--rad,8px)}
+#cr-root .btn,#cr-root .icon-btn,#cr-root .sel{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500}
+#cr-root .btn-main,#cr-root .btn-main:hover{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:600}
+#cr-root .btn-quiet:hover{background:var(--bg)}
+#cr-root .btn[aria-pressed="true"]{background:var(--ink);color:var(--card)}
+#cr-root .count{background:var(--ink);color:var(--card)}
+#cr-root .link-btn{color:var(--accent)}
+#cr-root .panel,#cr-root .menu,#cr-root .bell-pop,#cr-root .gcard,#cr-root .thread,#cr-root .composer{background:var(--card);color:var(--ink);border-color:var(--line)}
+#cr-root .pn-head h2{font-size:18px;line-height:24px}
+#cr-root .menu,#cr-root .bell-pop{border:1px solid var(--line)}
+#cr-root .menu-item{color:var(--ink);background:transparent}
+#cr-root .menu-item:hover,#cr-root .menu-item[aria-checked="true"]{background:var(--bg)}
+#cr-root textarea,#cr-root input[type="text"]{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--rad,8px);font-family:var(--body)}
+#cr-root .chip{background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:13px}
+#cr-root .chip-for-revision{background:var(--card);color:var(--ink);border:2px dashed var(--ink)}
+#cr-root .chip-approved{background:var(--ink);color:var(--card);border-color:var(--ink)}
+#cr-root .banner{background:var(--card);color:var(--ink);border-bottom:2px solid var(--ink)}
+#cr-root :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#cr-root .gcard{max-width:520px;margin:48px auto;padding:24px;border:1px solid var(--line);border-radius:var(--rad,8px)}
+#cr-root .li-card{--ink:#17233b;--body-text:#33415c;--mut:#51607c;--slate:#51607c;--line:#e0dfdc;--accent:#0a66c2;background:#fff;color:#17233b}
+#cr-root .rail-approve,#cr-root .rail-approve:hover{color:var(--onaccent,#fff)}
